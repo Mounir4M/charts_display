@@ -22,7 +22,9 @@ pr, back, ease, easeio, lerp, clamp = B.pr, B.back, B.ease, B.easeio, B.lerp, B.
 IVORY, CHOC, BORD, SAND, SANDD, OCRE, CARAMEL = B.IVORY, B.CHOC, B.BORD, B.SAND, B.SANDD, B.OCRE, B.CARAMEL
 AMIRI, PLAY, CAIRO = B.AMIRI, B.PLAY, B.CAIRO
 
-GROUND, S0 = 1395, 0.76          # ligne de sol commune et échelle commune des sujets
+GROUND, S0 = 1310, 0.60          # ligne de sol commune et échelle commune des sujets (zones de sécurité Reels : titres sous 14 % du haut)
+SAFE_TOP = 270                   # 14 % de 1920
+SUB_Y = 1330                     # sous-titres remontés (centre ≈ 1425)
 
 # ---- images -------------------------------------------------------------------------------------------------------------
 def sprite(name): return B.cached(("sp", name), lambda: Image.open(os.path.join(R2, "stage", name + ".png")).convert("RGBA"))
@@ -50,7 +52,7 @@ def place(im, name, cx, ground=GROUND, s=S0, al=1.0, shad=True, dx=0):
 def stage_bg(arch=True, ground=GROUND):
     def mk():
         im = B.bg_ivory(); d = ImageDraw.Draw(im)
-        if arch: B.paste(im, art.arch(760, 1300, SANDD), 160, 190, .85)
+        if arch: B.paste(im, art.arch(700, ground - 300, SANDD), 190, 300, .85)
         d.rectangle((0, ground - 4, W, H), fill=(238, 226, 211))
         g = Image.new("L", (1, H - ground));
         for y in range(H - ground): g.putpixel((0, y), int(30 * (1 - y / (H - ground))))
@@ -83,18 +85,18 @@ T_CTA = T("بغيتي", T("المهم")) - .30
 
 def s_hook(t):
     im = stage_bg()
-    pa = pr(t, 0.0, .7); sc = S0 * (1 + .015 * clamp(t / 6))
+    pa = pr(t, 0.0, .7); sc = .55 * (1 + .012 * clamp(t / 6))
     hero_al = 1 - pr(t, T("تشوفيهم") - .1, .4)
     place(im, "01_hero", 540, GROUND, sc, clamp(pa) * hero_al)
-    B.put_text(im, "قصيرة فالقامة؟", 540, 150, AMIRI, 118, CHOC, t, T("قصيرة") - .05, .8, "wipe_r")
-    B.put_text(im, "3 تفاصيل قبل ما تشري السروال", 540, 240, AMIRI, 62, BORD, t, T("ثلاثة") - .05, .8, "wipe_r")
+    B.put_text(im, "قصيرة فالقامة؟", 540, 352, AMIRI, 100, CHOC, t, T("قصيرة") - .05, .8, "wipe_r")
+    B.put_text(im, "3 تفاصيل قبل ما تشري السروال", 540, 450, AMIRI, 54, BORD, t, T("ثلاثة") - .05, .8, "wipe_r")
     cards = [("02b_taille_rentree", T("تشوفيهم")), ("03b_longueur_ajuste", T("قبل")), ("04a_couleur_ivoire", T("تشري"))]
     for i, (n, ts) in enumerate(cards):
         p = pr(t, ts - .05, .6, back)
         if p <= 0.02: continue
         img = B.cached(("hc", n), lambda n=n: B.window(photo2(n), 300, 540))
-        B.card(im, img, 190 + i * 350, 860 + (1 - clamp(p)) * 120, clamp(p * 1.4), 1.0, 26)
-        if p > .8: ImageDraw.Draw(im).text((190 + i * 350, 1210), str(i + 1), font=B.font(PLAY, 80), fill=OCRE, anchor="mm")
+        B.card(im, img, 190 + i * 350, 850 + (1 - clamp(p)) * 120, clamp(p * 1.4), 1.0, 26)
+        if p > .8: ImageDraw.Draw(im).text((190 + i * 350, 1190), str(i + 1), font=B.font(PLAY, 80), fill=OCRE, anchor="mm")
     return im
 
 def s_sig(t):
@@ -108,13 +110,15 @@ def s_sig(t):
     return im
 
 def title(im, n, text, t, t0):
-    badge(im, n, 540, 112, t, t0 - .1, 80)
-    B.put_text(im, text, 540, 205, AMIRI, 84, CHOC, t, t0, .8, "wipe_r")
+    tw = B.text_layer(text, AMIRI, 76, CHOC).width - 32
+    cx = 540 - 36
+    B.put_text(im, text, cx, 340, AMIRI, 76, CHOC, t, t0, .8, "wipe_r")
+    badge(im, n, int(cx + tw / 2 + 66), 340, t, t0 - .1, 76)
 
 def s_tip1(t):
     im = stage_bg(); title(im, 1, "بيّني الخصر", t, T("بيّني") - .05)
     t_sw = T("جرّبي") - .1                    # « جرّبي تدخّلي الفوقاني » : on passe à la comparaison
-    SC1 = .60
+    SC1 = .50
     q = pr(t, t_sw, .8, easeio); s_c = lerp(S0, SC1, q)
     pa = pr(t, T_TIP1 + .30, .6, back)
     place(im, "02a_taille_dehors", lerp(540, 300, q), GROUND, s_c, clamp(pa * 1.5))
@@ -131,14 +135,14 @@ def s_tip1(t):
     rp = pr(t, T("هكّا") - .05, .6, back)
     if rp > 0.02:
         pulse = 1 + .06 * math.sin((t - T("هكّا")) * 5)
-        r = int(105 * rp * pulse); cx, cy = 790, int(y_belt + 12)
+        r = int(88 * rp * pulse); cx, cy = 790, int(y_belt + 12)
         ImageDraw.Draw(im).ellipse((cx - r, cy - int(r * .55), cx + r, cy + int(r * .55)), outline=OCRE, width=5)
     return im
 
 def s_tip2(t):
-    im = stage_bg(); title(im, 2, "عدّلي الطول مع الصباط", t, T("شوفي") - .05)
+    im = stage_bg()
     zoom = pr(t, T("خصوصاً"), T("الخياط") - T("خصوصاً"), easeio)          # on se rapproche du bas du pantalon
-    s = lerp(S0, .80, zoom)
+    s = lerp(S0, .625, zoom)
     t_fix = T("الخياط") - .15
     x = pr(t, t_fix, .7, easeio)
     pa = pr(t, T_TIP2 + .25, .6)
@@ -151,9 +155,10 @@ def s_tip2(t):
         sd = lerp(1.05, 1.22, pr(t, T("جرّبيه"), 3.4))
         w, h = int(sp.width * sd), int(sp.height * sd)
         img = sp.resize((w, h), Image.LANCZOS)
-        bg = stage_bg(arch=False, ground=1330)
-        ov = bg; B.paste(ov, img, 540 - m["cx"] * sd, 1330 - h + 70, 1.0)
+        bg = stage_bg(arch=False, ground=1340)
+        ov = bg; B.paste(ov, img, 540 - m["cx"] * sd, 1330 - h + 10, 1.0)
         im = Image.blend(im, ov, clamp(det))
+    title(im, 2, "عدّلي الطول مع الصباط", t, T("شوفي") - .05)
     return im
 
 def s_tip3(t):
@@ -165,7 +170,7 @@ def s_tip3(t):
     # ligne continue : repère vertical de la ceinture jusqu'au sol, qui se trace sur « خط متواصل »
     lp = pr(t, T("خط"), 1.1, easeio)
     if lp > 0:
-        x = 540 + 190; y0 = GROUND - 924 * S0 - 6; y1 = lerp(y0, GROUND - 8, lp); d = ImageDraw.Draw(im)
+        x = 540 + 150; y0 = GROUND - 924 * S0 - 6; y1 = lerp(y0, GROUND - 8, lp); d = ImageDraw.Draw(im)
         d.line((x, y0, x, y1), fill=OCRE, width=5); d.ellipse((x - 9, y0 - 9, x + 9, y0 + 9), fill=OCRE)
         if lp > .98: d.ellipse((x - 9, y1 - 9, x + 9, y1 + 9), fill=OCRE)
     return im
@@ -173,32 +178,32 @@ def s_tip3(t):
 def s_free(t):
     im = stage_bg()
     sl = pr(t, T_FREE + .1, 1.0, easeio)
-    sc = S0 * (1 + .03 * clamp((t - T_FREE) / 5))
+    sc = S0
     w_al = 1 - pr(t, T("اللبسة", T("المهم")) - .2, .5)
     place(im, "05_final_mouvement", lerp(900, 540, sl), GROUND, sc, clamp(sl * 1.4) * w_al)
     jp = pr(t, T("اللبسة", T("المهم")) - .2, .6, easeio)
     if jp > 0: place(im, "06_jean", 540, GROUND, S0, clamp(jp), shad=jp < .5)
-    txt = "اختاري اللي كيعجبك وكيْريحك"; tw = B.text_layer(txt, AMIRI, 66, CHOC).width
-    B.put_text(im, txt, 540 + 34, 205, AMIRI, 66, CHOC, t, T("المهم") - .05, .9, "wipe_r")
+    txt = "اختاري اللي كيعجبك وكيْريحك"; tw = B.text_layer(txt, AMIRI, 64, CHOC).width
+    B.put_text(im, txt, 540 + 34, 340, AMIRI, 64, CHOC, t, T("المهم") - .05, .9, "wipe_r")
     hp = pr(t, T("تبقاي"), .6, back)
-    if hp > 0.02: heart(im, 540 + 34 - tw / 2 - 40, 205, 2.1 * hp, BORD)
+    if hp > 0.02: heart(im, 540 + 34 - tw / 2 - 40, 340, 2.0 * hp, BORD)
     return im
 
 def s_cta(t):
     im = B.bg_bord(); d = ImageDraw.Draw(im)
     d.ellipse((-300, 1200, 700, 2200), fill=(143, 88, 44)); d.ellipse((560, -250, 1360, 550), fill=(143, 88, 44))
     lp = pr(t, T_CTA + .2, .9)
-    B.paste_c(im, B.logo_img(640), 540, 210 - (1 - lp) * 24, lp)
+    B.paste_c(im, B.logo_img(520), 540, 450 - (1 - lp) * 24, lp)
+    B.put_text(im, "White Friday sans regret — avec IN&OUT", 540, 640, PLAY, 34, SAND, t, T_CTA + .5, .6, "rise", "SemiBold")
     for i, (n, ts) in enumerate([("07_pantalon_fiche", T("ملخّص")), ("08_jean_fiche", T("النصائح"))]):
         p = pr(t, ts - .05, .7, back)
         if p <= 0.02: continue
         img = B.cached(("cta", n), lambda n=n: B.window(ref_img(n), 380, 400))
-        B.card(im, img, 290 + i * 500, 640 + (1 - clamp(p)) * 140, clamp(p * 1.4), 1.0, 26)
-    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1000, AMIRI, 92, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
-    B.put_text(im, "النصائح وروابط السراول", 540, 1130, AMIRI, 70, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
+        B.card(im, img, 290 + i * 500, 880 + (1 - clamp(p)) * 140, clamp(p * 1.4), 1.0, 26)
+    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1160, AMIRI, 84, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
+    B.put_text(im, "النصائح وروابط السراول", 540, 1245, AMIRI, 62, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
     cp = pr(t, T("ونصيفط") - .1, .6, back)
-    if cp > 0.02: B.chip(im, "GUIDE", 540, 1290, BORD, IVORY, t, T("ونصيفط") - .1, 64)
-    B.put_text(im, "White Friday sans regret — avec IN&OUT", 540, 1395, PLAY, 40, SAND, t, T("دلائل") - .05, .6, "rise", "SemiBold")
+    if cp > 0.02: B.chip(im, "GUIDE", 540, 1318, BORD, IVORY, t, T("ونصيفط") - .1, 56)
     return im
 
 SCENES = [(0.0, s_hook, None, 0), (T_SIG, s_sig, "wipe_up", .6), (T_TIP1, s_tip1, "push_l", .6), (T_TIP2, s_tip2, "zoom", .7),
@@ -206,9 +211,28 @@ SCENES = [(0.0, s_hook, None, 0), (T_SIG, s_sig, "wipe_up", .6), (T_TIP1, s_tip1
 B.SCENES = SCENES
 B.DUR = DUR2
 
+def subs2(im, t):
+    """Sous-titres karaoké (même rendu que l'épisode 1) remontés pour rester hors de la zone de légende Instagram."""
+    for st, en, words in B.CHUNKS:
+        if st <= t < en:
+            latin = B._is_latin(words[0]["w"]); size = 78
+            f = B.font(CAIRO, size, "Bold"); d0 = ImageDraw.Draw(Image.new("RGB", (10, 10))); gap = 26
+            ws = [d0.textlength(w["w"], font=f) for w in words]; tot = sum(ws) + gap * (len(ws) - 1)
+            if tot > 940: size = int(size * 940 / tot); f = B.font(CAIRO, size, "Bold"); ws = [d0.textlength(w["w"], font=f) for w in words]; tot = sum(ws) + gap * (len(ws) - 1)
+            layer = Image.new("RGBA", (W, 190), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+            x = (W - tot) / 2 if latin else (W + tot) / 2
+            for i, w in enumerate(words):
+                col = B.YELLOW if t >= w["start"] - .02 else IVORY
+                if latin: d.text((x, 95), w["w"], font=f, fill=col + (255,), anchor="lm", stroke_width=7, stroke_fill=(40, 39, 34, 255)); x += ws[i] + gap
+                else: d.text((x, 95), w["w"], font=f, fill=col + (255,), anchor="rm", stroke_width=7, stroke_fill=(40, 39, 34, 255)); x -= ws[i] + gap
+            k = ease((t - st) / .12)
+            im = im.convert("RGBA"); im.alpha_composite(B.with_alpha(layer, clamp(k)) or layer, (0, SUB_Y + int((1 - k) * 14)))
+            return im.convert("RGB")
+    return im
+
 def render(i):
     t = i / FPS
-    im = B.subs(B.overlays(B.compose(t), i), t)
+    im = subs2(B.overlays(B.compose(t), i), t)
     im.save(os.path.join(R2, "out", "frames", f"f{i:05d}.jpg"), quality=92)
     return i
 

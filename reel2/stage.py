@@ -3,7 +3,7 @@
 métadonnées (pieds, axe) pour que build2.py les pose à la même échelle et sur la même ligne de sol.
 Sorties : stage/<nom>.png (RGBA recadré) + stage/meta.json"""
 import os, json, numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 R = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(R, "stage"), exist_ok=True)
 NAMES = ["01_hero", "02a_taille_dehors", "02b_taille_rentree", "03a_longueur_trop_long", "03b_longueur_ajuste", "03c_ourlet_detail",
@@ -53,8 +53,21 @@ for n in NAMES:
         soft = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255
         full = rgb2lab(a[..., :3].astype(np.float32))
         tgt = (full - mu) * (sd_ref / sd) * 0.7 + (full - mu) * 0.3 + mu_ref
+        if n == "03c_ourlet_detail":
+            # gros plan : reflets plus saturés qu'en pied → compression de la chroma au-delà de 37,5 et léger décalage de teinte vers le beige
+            ch = np.hypot(tgt[..., 1], tgt[..., 2]); hue = np.arctan2(tgt[..., 2], tgt[..., 1]) - np.radians(2.5)
+            ch2 = np.where(ch > 37.5, 37.5 + (ch - 37.5) * 0.2, ch) * 0.965
+            tgt = np.stack([tgt[..., 0], ch2 * np.cos(hue), ch2 * np.sin(hue)], -1)
         out = lab2rgb(tgt); a[..., :3] = (a[..., :3] * (1 - soft[..., None] * .95) + out * (soft[..., None] * .95)).astype(np.uint8)
         print(f"{n}: camel Lab {np.round(mu,1)} → {np.round(mu_ref,1)} ({int(m.sum())} px)")
+    if n == "03c_ourlet_detail":
+        # liseré orange vif sur le bord (hors masque camel) : on écrête toute chroma excessive de l'ensemble du sujet
+        lab = rgb2lab(a[..., :3].astype(np.float32)); ch = np.hypot(lab[..., 1], lab[..., 2]); hue = np.arctan2(lab[..., 2], lab[..., 1])
+        hot = (ch > 41) & (lab[..., 1] > 8)
+        ch2 = np.where(hot, 38.0 + (ch - 41) * 0.12, ch); hue2 = np.where(hot, np.radians(57.5) * .6 + hue * .4, hue)
+        new = lab2rgb(np.stack([lab[..., 0], ch2 * np.cos(hue2), ch2 * np.sin(hue2)], -1))
+        soft = np.asarray(Image.fromarray((hot * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255
+        a[..., :3] = (a[..., :3] * (1 - soft[..., None]) + new * soft[..., None]).astype(np.uint8)
     ys, xs = np.where(a[..., 3] > 20); y_top, y_bot, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     crop = Image.fromarray(a).crop((x0, y_top, x1 + 1, y_bot + 1)); crop.save(os.path.join(R, "stage", n + ".png"))
     # axe vertical : centre de masse du buste (tiers supérieur de la silhouette)

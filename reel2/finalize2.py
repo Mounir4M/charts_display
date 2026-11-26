@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reel 02 — sound design (woosh + tonalités synthétisés, sans droit d'auteur), mixage (voix + jingle + nappe + sfx avec ducking)
-et export 1,1× (setpts + atempo : la hauteur de la voix est conservée). Usage : python3 finalize2.py → out/reel_02_v1.mp4"""
+et export 1,1× (setpts + atempo : la hauteur de la voix est conservée). Usage : python3 finalize2.py → out/reel_02_v2.mp4"""
 import os, sys, json, subprocess
 R2 = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, R2)
@@ -52,7 +52,7 @@ def main():
           "[4:a]aresample=48000,volume=.55,highpass=f=250[s0];"
           "[s0][vsc]sidechaincompress=threshold=0.015:ratio=12:attack=5:release=220:makeup=1[sd];"
           "[v][j][m][sd]amix=inputs=4:normalize=0:duration=longest,loudnorm=I=-16:TP=-1.5,atempo=%s[a]" % (jingle_ms, jingle_ms, SPEED))
-    out = os.path.join(R2, "out", "reel_02_v1.mp4")
+    out = os.path.join(R2, "out", "reel_02_v2.mp4")
     cmd = ["ffmpeg", "-y", "-v", "error", "-framerate", "30", "-i", os.path.join(R2, "out", "frames", "f%05d.jpg"),
            "-i", os.path.join(R2, "voiceover_ep2_v2.wav"), "-i", os.path.join(R2, "..", "reel", "jingle", "signature_jingle.wav"),
            "-f", "lavfi", "-t", str(X.DUR2), "-i", "sine=f=196:sample_rate=44100", "-i", wav,
