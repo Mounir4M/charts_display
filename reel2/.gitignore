@@ -1,6 +1,9 @@
+out/
+cutouts/
+stage/
+refs/
 *.wav
 *.mp4
-*.m4a
+*.zip
 __pycache__/
 *.pyc
-refs/
