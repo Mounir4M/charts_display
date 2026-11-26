@@ -68,6 +68,16 @@ for n in NAMES:
         new = lab2rgb(np.stack([lab[..., 0], ch2 * np.cos(hue2), ch2 * np.sin(hue2)], -1))
         soft = np.asarray(Image.fromarray((hot * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255
         a[..., :3] = (a[..., :3] * (1 - soft[..., None]) + new * soft[..., None]).astype(np.uint8)
+    if n == "03c_ourlet_detail":
+        # réglage « à l'œil » du pantalon seul (bottines intactes) : un peu moins orangé (teinte +2,5°) et hautes lumières abaissées pour coller aux plans en pied
+        YH = 1177                                            # bas du pantalon dans ce recadrage (largeur opaque < 500 px en dessous)
+        lab = rgb2lab(a[..., :3].astype(np.float32)); L = lab[..., 0]; ch = np.hypot(lab[..., 1], lab[..., 2]); hue = np.arctan2(lab[..., 2], lab[..., 1])
+        zone = np.zeros(a.shape[:2], np.float32); zone[:YH, :] = 1; zone *= (a[..., 3] > 200)
+        zone = np.asarray(Image.fromarray((zone * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32) / 255
+        Lm = L[(a[..., 3] > 200) & (np.arange(a.shape[0])[:, None] < YH)].mean()
+        L2 = Lm + (L - Lm) * 0.8 - 0.5; ch2 = ch * 0.98; hue2 = hue + np.radians(2.5)
+        new = lab2rgb(np.stack([L2, ch2 * np.cos(hue2), ch2 * np.sin(hue2)], -1))
+        a[..., :3] = (a[..., :3] * (1 - zone[..., None]) + new * zone[..., None]).astype(np.uint8)
     ys, xs = np.where(a[..., 3] > 20); y_top, y_bot, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     crop = Image.fromarray(a).crop((x0, y_top, x1 + 1, y_bot + 1)); crop.save(os.path.join(R, "stage", n + ".png"))
     # axe vertical : centre de masse du buste (tiers supérieur de la silhouette)

@@ -115,6 +115,16 @@ def title(im, n, text, t, t0):
     B.put_text(im, text, cx, 340, AMIRI, 76, CHOC, t, t0, .8, "wipe_r")
     badge(im, n, int(cx + tw / 2 + 66), 340, t, t0 - .1, 76)
 
+def cartouche(im, text, alpha):
+    """Cartouche ivoire derrière le titre et son badge (lisibilité sur le pantalon du gros plan)."""
+    if alpha <= 0.01: return
+    tw = B.text_layer(text, AMIRI, 76, CHOC).width - 32; cx = 540 - 36; bx = int(cx + tw / 2 + 66)
+    box = (int(cx - tw / 2 - 46), 340 - 66, bx + 38 + 36, 340 + 66)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((box[0], box[1] + 8, box[2], box[3] + 8), 48, fill=(60, 36, 20, int(70 * alpha)))
+    sh = sh.filter(ImageFilter.GaussianBlur(10)); d.rounded_rectangle(box, 48, fill=IVORY + (int(244 * alpha),))
+    base = im.convert("RGBA"); base.alpha_composite(sh); base.alpha_composite(lay); im.paste(base.convert("RGB"))
+
 def s_tip1(t):
     im = stage_bg(); title(im, 1, "بيّني الخصر", t, T("بيّني") - .05)
     t_sw = T("جرّبي") - .1                    # « جرّبي تدخّلي الفوقاني » : on passe à la comparaison
@@ -158,6 +168,7 @@ def s_tip2(t):
         bg = stage_bg(arch=False, ground=1340)
         ov = bg; B.paste(ov, img, 540 - m["cx"] * sd, 1330 - h + 10, 1.0)
         im = Image.blend(im, ov, clamp(det))
+        cartouche(im, "عدّلي الطول مع الصباط", clamp(det))
     title(im, 2, "عدّلي الطول مع الصباط", t, T("شوفي") - .05)
     return im
 
@@ -190,20 +201,21 @@ def s_free(t):
     return im
 
 def s_cta(t):
+    """Écran final, étagé avec des espaces nets (zone de sécurité 270 → 1370 px) :
+    logo 280–540 · signature 578–622 · miniatures 670–960 · titre ≈1000–1100 · sous-ligne ≈1125–1195 · bouton ≈1235–1335."""
     im = B.bg_bord(); d = ImageDraw.Draw(im)
     d.ellipse((-300, 1200, 700, 2200), fill=(143, 88, 44)); d.ellipse((560, -250, 1360, 550), fill=(143, 88, 44))
     lp = pr(t, T_CTA + .2, .9)
-    B.paste_c(im, B.logo_img(520), 540, 450 - (1 - lp) * 24, lp)
-    B.put_text(im, "White Friday sans regret — avec IN&OUT", 540, 640, PLAY, 34, SAND, t, T_CTA + .5, .6, "rise", "SemiBold")
+    B.paste_c(im, B.logo_img(460), 540, 410 - (1 - lp) * 24, lp)
+    B.put_text(im, "White Friday sans regret — avec IN&OUT", 540, 600, PLAY, 34, SAND, t, T_CTA + .5, .6, "rise", "SemiBold")
     for i, (n, ts) in enumerate([("07_pantalon_fiche", T("ملخّص")), ("08_jean_fiche", T("النصائح"))]):
         p = pr(t, ts - .05, .7, back)
         if p <= 0.02: continue
-        img = B.cached(("cta", n), lambda n=n: B.window(ref_img(n), 380, 400))
-        B.card(im, img, 290 + i * 500, 860 + (1 - clamp(p)) * 140, clamp(p * 1.4), 1.0, 26)
-    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1120, AMIRI, 84, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
-    B.put_text(im, "النصائح وروابط السراول", 540, 1205, AMIRI, 62, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
-    cp = pr(t, T("ونصيفط") - .1, .6, back)
-    if cp > 0.02: B.chip(im, "GUIDE", 540, 1312, BORD, IVORY, t, T("ونصيفط") - .1, 46)
+        img = B.cached(("cta3", n), lambda n=n: B.window(ref_img(n), 270, 280))
+        B.card(im, img, 300 + i * 480, 810 + (1 - clamp(p)) * 120, clamp(p * 1.4), 1.0, 24)
+    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1040, AMIRI, 80, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
+    B.put_text(im, "النصائح وروابط السراول", 540, 1172, AMIRI, 60, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
+    B.chip(im, "GUIDE", 540, 1308, BORD, IVORY, t, T("ونصيفط") - .1, 44)
     return im
 
 SCENES = [(0.0, s_hook, None, 0), (T_SIG, s_sig, "wipe_up", .6), (T_TIP1, s_tip1, "push_l", .6), (T_TIP2, s_tip2, "zoom", .7),
