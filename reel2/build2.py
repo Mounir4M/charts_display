@@ -199,11 +199,11 @@ def s_cta(t):
         p = pr(t, ts - .05, .7, back)
         if p <= 0.02: continue
         img = B.cached(("cta", n), lambda n=n: B.window(ref_img(n), 380, 400))
-        B.card(im, img, 290 + i * 500, 880 + (1 - clamp(p)) * 140, clamp(p * 1.4), 1.0, 26)
-    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1160, AMIRI, 84, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
-    B.put_text(im, "النصائح وروابط السراول", 540, 1245, AMIRI, 62, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
+        B.card(im, img, 290 + i * 500, 860 + (1 - clamp(p)) * 140, clamp(p * 1.4), 1.0, 26)
+    B.put_text(im, "كتبي GUIDE فالتعليقات", 540, 1120, AMIRI, 84, IVORY, t, T("كتبي") - .05, .9, "wipe_r")
+    B.put_text(im, "النصائح وروابط السراول", 540, 1205, AMIRI, 62, SAND, t, T("فالتعليقات") - .05, .8, "wipe_r")
     cp = pr(t, T("ونصيفط") - .1, .6, back)
-    if cp > 0.02: B.chip(im, "GUIDE", 540, 1318, BORD, IVORY, t, T("ونصيفط") - .1, 56)
+    if cp > 0.02: B.chip(im, "GUIDE", 540, 1312, BORD, IVORY, t, T("ونصيفط") - .1, 46)
     return im
 
 SCENES = [(0.0, s_hook, None, 0), (T_SIG, s_sig, "wipe_up", .6), (T_TIP1, s_tip1, "push_l", .6), (T_TIP2, s_tip2, "zoom", .7),
