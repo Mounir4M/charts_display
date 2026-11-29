@@ -42,8 +42,9 @@ for g in A["groups"]:
 json.dump(words, open(os.path.join(Wk, "words_timed.json"), "w"), ensure_ascii=False, indent=1)
 # ---- EDL : segments conservés (groupes avec ≥ 1 mot du script), fusion des pauses courtes, marges de respiration
 PRE, POST, MERGE = 0.10, 0.14, 0.55
-keep = [(g["start"], g["end"], g["g"]) for g in A["groups"] if g["words"]]
-drop = [(g["start"], g["end"], g["g"], g["asr"]) for g in A["groups"] if not g["words"]]
+KEEP_ADLIB = lambda g: (g["end"] - g["start"]) >= 1.0          # paroles hors script de plus de 1 s : conservées (non sous-titrées), le reste = hésitations / faux départs
+keep = [(g["start"], g["end"], g["g"]) for g in A["groups"] if g["words"] or KEEP_ADLIB(g)]
+drop = [(g["start"], g["end"], g["g"], g["asr"]) for g in A["groups"] if not (g["words"] or KEEP_ADLIB(g))]
 segs = []
 for a, b, gi in keep:
     if segs and a - segs[-1][1] < MERGE: segs[-1][1] = b; segs[-1][2].append(gi)

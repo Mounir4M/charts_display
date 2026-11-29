@@ -41,11 +41,10 @@ SPEC = [
  ((7, "القميجة"), (7, "القميجة"), 0.7, [("blouse", "BL")]),
  ((7, "محدّد"), (7, "فالخصر"), 0.5, [("w_X", "R")]),
  ((8, "بكتاف"), (8, "مهيكلين"), 0.5, [("blazer", "R")]),
- ((9, "البلايزر"), (9, "سروال"), 0.3, [("blazer", "BL")]),
- ((9, "سروال"), (9, "كيطيح"), 0.5, [("trousers", "R")]),
- ((12, "بالحجاب"), (12, "حجاب"), 0.4, [("woman_hijab", "R")]),
+ ((12, "بالحجاب"), (12, "أو"), 0.2, [("woman_hijab", "R")]),
+ ((12, "بلا"), (12, "حجاب"), 0.5, [("woman_left", "R")]),
  ((12, "وبصباط"), (12, "بكعب"), 0.5, [("shoes", "BR")]),
- ((13, "قطعة"), (13, "وحدة"), 0.7, [("watch", "BL"), ("earrings", "BR")]),
+ ((12, "نهارك"), (12, "كيريّحك"), 0.6, [("watch", "BL"), ("earrings", "BR")]),
  ((14, "سجّلي"), (14, "الفيديو"), 0.6, [("icon_bookmark", "BL")]),
  ((14, "وتابعيني"), (14, "للمزيد"), 0.5, [("icon_follow", "BR")]),
 ]
@@ -73,10 +72,9 @@ def face_box(t):
     return (x - 30, y - 30, x + w + 30, y + h + 30)
 def hit(a, b): return not (a[2] <= b[0] or a[0] >= b[2] or a[3] <= b[1] or a[1] >= b[3])
 
-def fit(img, slot_rect, maxw=None):
+def fit(img, slot_rect, maxw=None, cap=2.2):
     sx0, sy0, sx1, sy1 = slot_rect; sw, sh = sx1 - sx0, sy1 - sy0
-    s = min(sw / img.width, sh / img.height, (maxw or 9999) / img.width, 1.6)
-    return s
+    return min(sw / img.width, sh / img.height, (maxw or 9999) / img.width, cap)
 
 # ---- planification des éléments (une fois) : fenêtres temporelles et emplacements sans visage
 PLAN = []
@@ -91,12 +89,12 @@ for (sl, sw), (el, ew), after, items in SPEC:
         chosen = None
         for c in cands:
             if c in [u for u in used]: continue
-            rect = SLOTS[c]; s = fit(img, rect); w, h = img.width * s, img.height * s
+            rect = SLOTS[c]; s = fit(img, rect, cap=3.2 if name.startswith('icon_') else 2.2); w, h = img.width * s, img.height * s
             cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
             box = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
             if all(not hit(box, face_box(t)) for t in np.arange(t0, t1, 0.1)): chosen = (c, s, box); break
         if chosen is None:
-            c = slot; rect = SLOTS[c]; s = fit(img, rect) * 0.8; w, h = img.width * s, img.height * s; cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
+            c = slot; rect = SLOTS[c]; s = fit(img, rect, cap=2.2) * 0.8; w, h = img.width * s, img.height * s; cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
             chosen = (c, s, (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
         used.append(chosen[0]); PLAN.append({"name": name, "t0": t0, "t1": t1, "slot": chosen[0], "scale": chosen[1], "box": chosen[2]})
 
@@ -115,7 +113,10 @@ def draw_elements(im, t):
         if al <= 0.01: continue
         base = asset(p["name"]); s = p["scale"] * (0.82 + 0.18 * a_in) * (1 - 0.04 * (1 - a_out))
         key = ("rs", p["name"], round(s, 3))
-        if key not in ASSETS: ASSETS[key] = base.resize((max(2, int(base.width * s)), max(2, int(base.height * s))), Image.LANCZOS)
+        if key not in ASSETS:
+            rs = base.resize((max(2, int(base.width * s)), max(2, int(base.height * s))), Image.LANCZOS)
+            if s > 1.3: rs = rs.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=2))
+            ASSETS[key] = rs
         el = ASSETS[key]; bx = (p["box"][0] + p["box"][2]) / 2; by = (p["box"][1] + p["box"][3]) / 2 + (1 - a_in) * 26
         x, y = int(bx - el.width / 2), int(by - el.height / 2)
         shd = shadow_of(el); sh2 = shd.copy(); sh2.putalpha(sh2.getchannel("A").point(lambda v: int(v * al)))
