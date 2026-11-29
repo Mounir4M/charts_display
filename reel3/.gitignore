@@ -4,3 +4,4 @@ work/
 *.m4a
 __pycache__/
 *.pyc
+assets/
