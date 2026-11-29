@@ -40,7 +40,6 @@ SPEC = [
  ((6, "القصّة"), (6, "والتناسب"), 1.3, [("morpho", "BC")]),
  ((7, "القميجة"), (7, "القميجة"), 0.7, [("blouse", "BL")]),
  ((7, "محدّد"), (7, "فالخصر"), 0.5, [("w_X", "R")]),
- ((8, "بكتاف"), (8, "مهيكلين"), 0.5, [("blazer", "R")]),
  ((12, "بالحجاب"), (12, "أو"), 0.2, [("woman_hijab", "R")]),
  ((12, "بلا"), (12, "حجاب"), 0.5, [("woman_left", "R")]),
  ((12, "وبصباط"), (12, "بكعب"), 0.5, [("shoes", "BR")]),
@@ -97,6 +96,11 @@ for (sl, sw), (el, ew), after, items in SPEC:
             c = slot; rect = SLOTS[c]; s = fit(img, rect, cap=2.2) * 0.8; w, h = img.width * s, img.height * s; cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
             chosen = (c, s, (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
         used.append(chosen[0]); PLAN.append({"name": name, "t0": t0, "t1": t1, "slot": chosen[0], "scale": chosen[1], "box": chosen[2]})
+
+# deux éléments dont les boîtes se chevauchent ne coexistent jamais : le premier s'efface avant l'arrivée du suivant
+for i, p in enumerate(PLAN):
+    for q in PLAN[i + 1:]:
+        if q["t0"] > p["t0"] and q["t0"] < p["t1"] + 0.3 and hit(p["box"], q["box"]): p["t1"] = max(p["t0"] + 0.7, q["t0"] - 0.3)
 
 def ease(x): x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
 def shadow_of(img, blur=14):

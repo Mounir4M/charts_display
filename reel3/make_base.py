@@ -12,7 +12,7 @@ D = json.load(open(os.path.join(Wk, "edl.json"))); E = D["edl"]; t = 0.0; lst = 
 for i, s in enumerate(E):
     n = max(1, int(round(s["dur"] * 30))); s["frames"] = n; s["dur"] = round(n / 30, 4); s["t_out"] = round(t, 4); t += n / 30
     s["vsrc_in"] = round(max(0.0, s["src_in"] - AV_OFFSET), 3)
-    z = 1.0 if i % 2 == 0 else 1.08
+    z = s.get('z', 1.0 if i % 2 == 0 else 1.08)
     zoom = "" if z == 1.0 else f",scale={int(1080*z)}:{int(1920*z)},crop=1080:1920:{int((1080*z-1080)*0.5)}:{int((1920*z-1920)*0.30)}"
     vf = (f"hflip,scale=1080:1920:flags=lanczos{zoom},fps=30,eq=contrast=1.04:saturation=1.10:gamma=0.98,"
           "colorbalance=rs=0.03:bs=-0.03:rm=0.02:bm=-0.02,format=yuv420p")
@@ -30,7 +30,8 @@ for s in E:
     a = int(round(s["src_in"] * sr)); seg = x[a:a + int(round(s["dur"] * sr))].copy(); k = int(0.015 * sr); seg[:k] *= np.linspace(0, 1, k); seg[-k:] *= np.linspace(1, 0, k); parts.append(seg)
 y = np.concatenate(parts)
 with wave.open(os.path.join(Wk, "voice_edit.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
-PRE = "highpass=f=75,equalizer=f=3200:t=q:w=1:g=2,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120:makeup=2"
+SPEED = float(os.environ.get("SPEED", "1.0"))
+PRE = (f"atempo={SPEED}," if SPEED != 1.0 else "") + "highpass=f=75,equalizer=f=3200:t=q:w=1:g=2,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120:makeup=2"
 r = subprocess.run(["ffmpeg", "-hide_banner", "-i", os.path.join(Wk, "voice_edit.wav"), "-af", f"{PRE},loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"], capture_output=True, text=True)
 j = json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr, re.S).group(0))
 af = (f"{PRE},loudnorm=I=-14:TP=-1.5:LRA=9:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")

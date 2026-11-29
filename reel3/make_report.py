@@ -39,6 +39,6 @@ L += ["", "## 4. Mots incertains à valider (sous-titre affiché mais peu d'appu
       "Un mot est « incertain » quand ni le petit ni le grand modèle ne l'a reconnu avec assez de ressemblance (appui < 0,50). L'orthographe est celle du script ; **le placement dans le temps est estimé** (± 0,15 s).", "",
       "| Temps vidéo montée | Source | Mot | Ligne du script | Appui |", "|---|---|---|---|---|"]
 unc = [w for w in WT if w["ev"] < 0.5]
-for w in unc: L.append(f"| {w['o0']:.1f} s | {tc(w['start'])} | {w['w']} | {w['line'] if w['line'] else 'hors script'} | {w['ev']:.2f} |")
+for w in unc: L.append(f"| {o(w['start']):.1f} s | {tc(w['start'])} | {w['w']} | {w['line'] if w['line'] else 'hors script'} | {w['ev']:.2f} |")
 L += ["", f"**{len(unc)} mots incertains sur {len(WT)} affichés** ({100*len(unc)/len(WT):.0f} %). Les autres ont au moins un appui partiel ≥ 0,50, ce qui ne garantit pas qu'ils soient exacts : relire l'ensemble.", ""]
 open(os.path.join(R, "out", "rapport_montage.md"), "w").write("\n".join(L)); print("rapport écrit :", len(L), "lignes ;", len(unc), "mots incertains /", len(WT))
